@@ -136,10 +136,8 @@ T  *Remove(int Tnum)
            temp = Table[Tnum].Item; Table[Tnum].Item = 0;
            Table[Tnum].Fnum = avlnum;
            avlnum = Tnum;
-           if (Tnum == (curnum-1))
-              {if (curnum == maxnum) curnum--;
-               while(curnum && Table[curnum].Item == 0) curnum--;
-              }
+           // curnum is one more than the highest slot in use
+           while(curnum && Table[curnum-1].Item == 0) curnum--;
            return temp;
           }
 

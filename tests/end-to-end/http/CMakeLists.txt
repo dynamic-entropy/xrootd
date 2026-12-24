@@ -6,6 +6,7 @@ endif()
 
 add_subdirectory(put)
 
+add_bats_tests(checksum-jobs.bats)
 add_bats_tests(cors.bats)
 add_bats_tests(digest.bats)
 add_bats_tests(headers.bats)
