@@ -75,3 +75,13 @@ assert_digests() {
     request 20 2-00000004 2-00000005 2-00000006
     assert_digests 2-00000004 2-00000005 2-00000006
 }
+
+@test "many checksum requests at once do not wait for a free slot" {
+    local files=() i
+    for i in {10..21}; do
+        files+=("0.4-000000$i")
+    done
+
+    request 20 "${files[@]}"
+    assert_digests "${files[@]}"
+}

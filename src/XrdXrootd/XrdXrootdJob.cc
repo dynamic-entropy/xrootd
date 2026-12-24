@@ -460,7 +460,7 @@ XrdXrootdJob::XrdXrootdJob(XrdScheduler *schp,
                            const char   *jname,
                            int           maxjobs)
                           : XrdJob("Job Scheduler"),
-                            JobTable(maxjobs*3)
+                            JobTable(maxjobs*3 > minSlots ? maxjobs*3 : minSlots)
 {
 // Initialize the base member here
 //
@@ -606,7 +606,7 @@ int XrdXrootdJob::Schedule(const char         *jkey,
 {
    XrdXrootdJob2Do *jp;
    const char *msg = "Job resources currently not available.";
-   int jobNum, rc, isSync = Opts & JOB_Sync;
+   int jobNum, rc, isSync = Opts & JOB_Sync, wTime = pollWait;
 
 // Make sure we have a target
 //
@@ -622,10 +622,10 @@ int XrdXrootdJob::Schedule(const char         *jkey,
            myMutex.UnLock();
            return rc;
           }
-       if (jp->addClient(resp, Opts) < 0) isSync = 1;
+       if (jp->addClient(resp, Opts) < 0) {isSync = 1; wTime = fullWait;}
           else msg = "Job scheduled.";
       } else {
-       if ((jobNum = JobTable.Alloc()) < 0) isSync = 1;
+       if ((jobNum = JobTable.Alloc()) < 0) {isSync = 1; wTime = fullWait;}
           else {if ((jp = new XrdXrootdJob2Do(this, jobNum, args, resp, Opts)))
                    {JobTable.Insert(jp, jkey, jobNum);
                     if (numJobs < maxJobs)
@@ -640,7 +640,7 @@ int XrdXrootdJob::Schedule(const char         *jkey,
 
 // Tell the client to wait
 //
-   if (isSync) rc = resp->Send(kXR_wait, 30, msg);
+   if (isSync) rc = resp->Send(kXR_wait, wTime, msg);
       else     rc = resp->Send(kXR_waitresp, 600, "Job scheduled.");
    myMutex.UnLock();
    return rc;

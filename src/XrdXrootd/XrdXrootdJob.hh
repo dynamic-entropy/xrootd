@@ -82,7 +82,13 @@ int  sendResult(XrdXrootdResponse *resp,
                 const char        *rpfx,
                 XrdXrootdJob2Do   *job);
 
-static const int              reScan = 15*60;
+static const int              reScan   = 15*60;
+// Minimum size of the JobTable. A waiting job uses little memory and no thread
+// while a client that finds the table full has to poll for a free slot.
+//
+static const int              minSlots = 1024;
+static const int              pollWait = 30;   // Seconds between client polls
+static const int              fullWait = 5;    // Seconds to wait for a slot
 
 XrdSysMutex                   myMutex;
 XrdScheduler                 *Sched;
