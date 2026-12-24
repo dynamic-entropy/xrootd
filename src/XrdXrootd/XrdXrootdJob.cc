@@ -210,6 +210,7 @@ void XrdXrootdJob2Do::DoIt()
    if (doRedrive)
       {if (theJob->numJobs > theJob->maxJobs) Redrive();
        theJob->numJobs--;
+       doRedrive = 0; // We may run again to be deleted, free the slot only once
       }
 
 // If there are no polling clients left or we have been cancelled, then we
@@ -376,10 +377,13 @@ void XrdXrootdJob2Do::Redrive() // Caller must have theJob->myMutex held
 
 // Find the first waiting job
 //
-
+// Jobs that no longer have any clients are deleted. We can't leave them waiting
+// as there may be no active job left to redrive them should a client show up.
+//
    while ((jp = theJob->JobTable.Apply(XrdXrootdJobWaiting, (void *)0, Start)))
-         if (jp->verClient(jp->JobMark > 0)) break;
-            else Start = jp->JobNum+1;
+         {Start = jp->JobNum+1;       // The job may be gone after verClient()
+          if (jp->verClient(1)) break;
+         }
 
 // Schedule this job if we really have one here
 //
