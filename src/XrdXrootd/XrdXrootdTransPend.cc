@@ -28,8 +28,12 @@
 /* specific prior written permission of the institution or contributor.       */
 /******************************************************************************/
 
+#include <cerrno>
 #include <cstring>
+#include <poll.h>
+#include <sys/socket.h>
 
+#include "Xrd/XrdLink.hh"
 #include "XrdXrootd/XrdXrootdTransit.hh"
 #include "XrdXrootd/XrdXrootdTransPend.hh"
 
@@ -40,6 +44,43 @@
 XrdSysMutex         XrdXrootdTransPend::myMutex;
 
 XrdXrootdTransPend *XrdXrootdTransPend::rqstQ = 0;
+
+bool                XrdXrootdTransPend::watched = false;
+
+/******************************************************************************/
+/*                       L o c a l   F u n c t i o n s                        */
+/******************************************************************************/
+
+namespace
+{
+// Check if the peer closed the connection. The link of a pending request is
+// disabled, so the poller doesn't tell us. This never blocks and leaves any
+// data (e.g. a pipelined request) in the socket.
+//
+bool Disconnected(int fd)
+{
+   struct pollfd pfd = {fd, POLLIN, 0};
+   ssize_t rlen;
+   char    c;
+
+   if (fd < 0) return false;
+
+#ifdef POLLRDHUP
+   pfd.events |= POLLRDHUP;
+#endif
+
+   if (poll(&pfd, 1, 0) <= 0) return false;
+
+#ifdef POLLRDHUP
+   if (pfd.revents & POLLRDHUP) return true;
+#endif
+   if (pfd.revents & (POLLERR | POLLHUP)) return true;
+   if (!(pfd.revents & POLLIN)) return false;
+
+   rlen = recv(fd, &c, 1, MSG_PEEK | MSG_DONTWAIT);
+   return !rlen || (rlen < 0 && (errno == ECONNRESET || errno == ETIMEDOUT));
+}
+}
 
 /******************************************************************************/
 /*                                 C l e a r                                  */
@@ -72,16 +113,51 @@ void XrdXrootdTransPend::Clear(XrdXrootdTransit *trP)
 }
 
 /******************************************************************************/
+/*                               E x p i r e d                                */
+/******************************************************************************/
+
+XrdXrootdTransPend *XrdXrootdTransPend::Expired(bool &more)
+{
+   XrdXrootdTransPend *expQ = 0, *tpN, **tpP = &rqstQ;
+   time_t now = time(0);
+
+// Lock this operation. A request is in the queue only while its link is
+// disabled and thus open, so it is safe to refer to the link here.
+//
+   XrdSysMutexHelper mHelp(myMutex);
+
+// Move each request that is not worth waiting for to the returned list
+//
+   while((tpN = *tpP))
+        {tpN->isGone = Disconnected(tpN->link->FDnum());
+         if (tpN->isGone || now >= tpN->expires)
+            {*tpP = tpN->next;
+             tpN->next = expQ; expQ = tpN;
+            } else tpP = &(tpN->next);
+        }
+
+// Tell the caller whether there is anything left to watch
+//
+   more = watched = (rqstQ != 0);
+   return expQ;
+}
+
+/******************************************************************************/
 /*                                 Q u e u e                                  */
 /******************************************************************************/
 
-void XrdXrootdTransPend::Queue()
+bool XrdXrootdTransPend::Queue()
 {
+   bool startWatch;
+
 // Now place it on out pending queue
 //
    myMutex.Lock();
    next = rqstQ; rqstQ = this;
+   startWatch = !watched;
+   watched = true;
    myMutex.UnLock();
+   return startWatch;
 }
   
 /******************************************************************************/

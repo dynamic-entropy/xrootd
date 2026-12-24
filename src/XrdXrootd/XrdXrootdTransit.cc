@@ -70,6 +70,9 @@ XrdObjectQ<XrdXrootdTransit>
            XrdXrootdTransit::TranStack("TranStack",
                                        "transit protocol anchor");
 
+XrdXrootdTransit::PendWatch
+           XrdXrootdTransit::pendWatch;
+
 /******************************************************************************/
 /*                                 A l l o c                                  */
 /******************************************************************************/
@@ -204,6 +207,56 @@ bool XrdXrootdTransit::Disc()
    return true;
 }
   
+/******************************************************************************/
+/* Private:                       E x p i r e                                 */
+/******************************************************************************/
+
+// This runs instead of AttnCont() when no response came in time or when the
+// client is gone. The request was removed from the pending queue, so a late
+// response can't find it. In any case we must close the link: all requests of a
+// client may have the same stream ID, so a late response could otherwise be
+// taken for the response to a subsequent request on the same connection.
+
+void XrdXrootdTransit::Expire()
+{
+   static const char *eText = "Request timed out waiting for a response";
+   XrdXrootdTransPend *tP = pendExp;
+   bool isGone = tP->isGone;
+
+// Make sure that the thread that started the wait is done with this object
+//
+   {
+     XrdSysCondVarHelper clk(waitCnd);
+     while(waitPend) waitCnd.Wait();
+   }
+
+// Refresh the request structure
+//
+   memcpy(&Request, &(tP->Pend.Request), sizeof(Request));
+   pendExp = 0;
+   delete tP;
+   runWait = 0;
+
+   TRACEP(REQ, "Bridge ending wait for resp; "
+               <<(isGone ? "client disconnected" : "time limit exceeded"));
+
+// Tell the client, if still there, that we gave up
+//
+   if (isGone) Link->setEtext("disconnected during wait");
+      else {kXR_int32 eCode = htonl(kXR_ReqTimedOut);
+            struct iovec ioV[] = {{(char *)&eCode, sizeof(eCode)},
+                                  {(char *)eText,  strlen(eText)+1}};
+            Send(kXR_error, ioV, 2, sizeof(eCode)+strlen(eText)+1);
+            Link->setEtext("response wait time exceeded");
+           }
+
+// The link is disabled and we are the only one that can close it. This recycles
+// this object, so it must be the last action.
+//
+   runStatus.store(0, std::memory_order_release);
+   Link->Close();
+}
+
 /******************************************************************************/
 /* Private:                         F a i l                                   */
 /******************************************************************************/
@@ -358,6 +411,36 @@ void XrdXrootdTransit::Init(XrdXrootd::Bridge::Result *respP, // Private
    osFS->Connect(Client);
 }
   
+/******************************************************************************/
+/*                       P e n d W a t c h : : D o I t                        */
+/******************************************************************************/
+
+void XrdXrootdTransit::PendWatch::DoIt()
+{
+   XrdXrootdTransPend *tP, *tN;
+   bool more;
+
+// End each expired request in its own job as closing a link may take a while
+//
+   tN = XrdXrootdTransPend::Expired(more);
+   while((tP = tN))
+        {tN = tP->next;
+         tP->bridge->pendExp = tP;
+         Sched->Schedule((XrdJob *)&(tP->bridge->pendJob));
+        }
+
+   if (more) Start();
+}
+
+/******************************************************************************/
+/*                      P e n d W a t c h : : S t a r t                       */
+/******************************************************************************/
+
+void XrdXrootdTransit::PendWatch::Start()
+{
+   Sched->Schedule((XrdJob *)this, time(0)+interval);
+}
+
 /******************************************************************************/
 /*                               P r o c e e d                                */
 /******************************************************************************/
@@ -876,7 +959,7 @@ int XrdXrootdTransit::WaitResp(XrdXrootd::Bridge::Context &rInfo,
 {
    XrdXrootdTransPend *trP;
    const char *eMsg;
-   int wTime;
+   int wTime, maxWait;
 
 // Trace this request if need be
 //
@@ -890,6 +973,13 @@ int XrdXrootdTransit::WaitResp(XrdXrootd::Bridge::Context &rInfo,
 //
 // XrdXrootd::Bridge::Result *newCBP = respObj->WaitResp(rInfo, runWait, eMsg);
 
+// The wait time is only an estimate of when the response will come and may be
+// short. The maximum wait time may be short as well, or not positive, but it is
+// meant for kXR_wait. So, use either one only to extend our own time limit.
+//
+   maxWait = (wTime > runWMax ? wTime : runWMax);
+   if (maxWait < minRespWait) maxWait = minRespWait;
+
 // Effect a wait
 //
    runWait = -1;
@@ -902,8 +992,8 @@ int XrdXrootdTransit::WaitResp(XrdXrootd::Bridge::Context &rInfo,
 // Save the current state. A response may come as soon as the request is queued,
 // so the wait state must be set before.
 //
-   trP = new XrdXrootdTransPend(Link, this, &Request);
-   trP->Queue();
+   trP = new XrdXrootdTransPend(Link, this, &Request, maxWait);
+   if (trP->Queue()) pendWatch.Start();
 
    return 0;
 }

@@ -164,6 +164,9 @@ void          SetWait(int wtime, bool notify=false)
                                            "Transit proceed"),
                                    waitJob(this, &XrdXrootdTransit::Redrive,
                                            "Transit redrive"),
+                                   pendJob(this, &XrdXrootdTransit::Expire,
+                                           "Transit expire"),
+                                   pendExp(0),
                                    waitCnd(0)
                                  {}
 virtual      ~XrdXrootdTransit() {}
@@ -171,6 +174,7 @@ virtual      ~XrdXrootdTransit() {}
 private:
 int   AttnCont(XrdXrootdTransPend *tP,  int rcode,
                const struct iovec *ioV, int ioN, int ioL);
+void  Expire();
 bool  Fail(int ecode, const char *etext);
 int   Fatal(int rc);
 void  Init(Result     *rsltP, XrdLink    *linkP, XrdSecEntity *seceP,
@@ -196,11 +200,32 @@ class SchedReq : public XrdJob
       callbackFP        cbFunc;
      };
 
+// Periodically looks for requests that wait in vain for an async response
+//
+class PendWatch : public XrdJob
+     {public:
+      void DoIt();
+      void Start();
+
+           PendWatch() : XrdJob("Transit pending watch") {}
+          ~PendWatch() {}
+      private:
+      static const int interval = 10; // Seconds
+     };
+
+static PendWatch                    pendWatch;
+
+// The least number of seconds to wait for a response after kXR_waitresp
+//
+static const int                    minRespWait = 3600;
+
 static XrdObjectQ<XrdXrootdTransit> TranStack;
 XrdObject<XrdXrootdTransit>         TranLink;
 
 SchedReq                     respJob;
 SchedReq                     waitJob;
+SchedReq                     pendJob;
+XrdXrootdTransPend          *pendExp; // Request that Expire() has to end
 XrdSysMutex                  runMutex;
 static const char           *reqTab;
 XrdProtocol                 *realProt;

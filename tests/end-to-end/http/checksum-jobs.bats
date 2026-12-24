@@ -85,3 +85,55 @@ assert_digests() {
     request 20 "${files[@]}"
     assert_digests "${files[@]}"
 }
+
+# A connection which waits for a checksum has no other activity, thus the
+# server must look for the end of the connection.
+@test "the server closes the connection of a client which left during a checksum" {
+    request 1 25-00000001
+    wait_for 20 grep -q 'client disconnected' "$SERVER_LOG"
+    run ! grep -q 'jobXeq.*completed' "$SERVER_LOG"
+}
+
+# The next client gets the descriptor and the link object of the client which
+# left. The checksum for the first client then ends first.
+@test "a client does not get the checksum for a client which left before" {
+    request 1 18-00000001
+    wait_for 16 grep -q 'client disconnected' "$SERVER_LOG"
+
+    request 40 1-00000002
+    assert_digests 1-00000002
+}
+
+# Several clients connect while the checksum for the client which left still
+# runs, so that one of them gets its descriptor and link object. A single new
+# client may get another descriptor.
+@test "no client gets the checksum of another file after a descriptor is reused" {
+    local files=() i
+    for i in {30..37}; do
+        files+=("0.2-000000$i")
+    done
+
+    request 1 18-00000001
+    wait_for 16 grep -q 'client disconnected' "$SERVER_LOG"
+
+    request 40 "${files[@]}"
+    assert_digests "${files[@]}"
+}
+
+# The client of a waiting job leaves before the job starts. When the running
+# job ends, no other job may be stuck behind the one without a client.
+@test "a waiting checksum job without a client does not block later jobs" {
+    local running
+    touch "$SERVER_DATA/16-00000001"
+    digest 40 16-00000001 > "$BATS_TEST_TMPDIR/16-00000001.out" 2>/dev/null 3>&- 4>&- &
+    running=$!
+    wait_for 10 queued_above 0
+
+    request 1 1-00000002
+    wait_for 14 grep -q 'client disconnected' "$SERVER_LOG"
+    wait "$running"
+    assert_digests 16-00000001
+
+    request 20 1-00000003
+    assert_digests 1-00000003
+}

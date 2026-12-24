@@ -32,6 +32,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 
 #include "XProtocol/XProtocol.hh"
 #include "XrdSys/XrdSysPthread.hh"
@@ -45,20 +46,34 @@ class XrdXrootdTransPend
 XrdXrootdTransPend        *next;
 XrdLink                   *link;
 XrdXrootdTransit          *bridge;
+time_t                     expires;  // When to stop waiting for the response
+bool                       isGone;   // Set by Expired(): client disconnected
 union {ClientRequest       Request;
        short               theSid;
       }                    Pend;
 
 static void                Clear(XrdXrootdTransit *trP);
 
-       void                Queue();
+// Remove all requests that should no longer wait for a response, either because
+// the client disconnected (isGone is set) or because the time limit passed. The
+// caller becomes responsible for the returned list of requests. When more is
+// set to false, the caller must stop calling until Queue() returns true.
+//
+static XrdXrootdTransPend *Expired(bool &more);
+
+// Queue the request. When true is returned, the caller must arrange for
+// periodic calls of Expired().
+//
+       bool                Queue();
 
 static XrdXrootdTransPend *Remove(XrdLink *lP, short sid);
 
        XrdXrootdTransPend(XrdLink                   *lkP,
                           XrdXrootdTransit          *brP,
-                          ClientRequest             *rqP)
-                         : next(0), link(lkP), bridge(brP)
+                          ClientRequest             *rqP,
+                          int                        maxWait)
+                         : next(0), link(lkP), bridge(brP),
+                           expires(time(0)+maxWait), isGone(false)
                           {memcpy(&Pend.Request, rqP, sizeof(Pend.Request));}
 
       ~XrdXrootdTransPend() {}
@@ -66,5 +81,6 @@ static XrdXrootdTransPend *Remove(XrdLink *lP, short sid);
 private:
 static XrdSysMutex         myMutex;
 static XrdXrootdTransPend *rqstQ;
+static bool                watched; // Expired() is being called periodically
 };
 #endif
