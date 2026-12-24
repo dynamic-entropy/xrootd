@@ -890,11 +890,6 @@ int XrdXrootdTransit::WaitResp(XrdXrootd::Bridge::Context &rInfo,
 //
 // XrdXrootd::Bridge::Result *newCBP = respObj->WaitResp(rInfo, runWait, eMsg);
 
-// Save the current state
-//
-   trP = new XrdXrootdTransPend(Link, this, &Request);
-   trP->Queue();
-
 // Effect a wait
 //
    runWait = -1;
@@ -903,6 +898,12 @@ int XrdXrootdTransit::WaitResp(XrdXrootd::Bridge::Context &rInfo,
 // loops can detect that we are waiting
 //
    waitPend = true;
+
+// Save the current state. A response may come as soon as the request is queued,
+// so the wait state must be set before.
+//
+   trP = new XrdXrootdTransPend(Link, this, &Request);
+   trP->Queue();
 
    return 0;
 }
