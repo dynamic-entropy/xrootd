@@ -438,8 +438,12 @@ void XrdXrootdJob2Do::sendResult(char *lp, int caned, int jrc)
    j = 0;
    for (i = 0; i < numClients; i++)
        {if (!Client[i].isSync)
-           {ReqID.setID(Client[i].streamid, 
-                        Client[i].Link->FDnum(), Client[i].Link->Inst());
+           {// The link object may now serve another connection which must not
+            // get this response. So, always use the instance of our client.
+            //
+            if (!Client[i].Link->isInstance(Client[i].Inst)) continue;
+            ReqID.setID(Client[i].streamid,
+                        Client[i].Link->FDnum(), Client[i].Inst);
             tre = (XrdXrootdResponse::Send(ReqID, jobStat, jobVec, n, dlen) < 0
                 ?  "skipped" : "sent");
             TRACE(RSP, tre <<" async " <<trc <<" to " <<Client[i].Link->ID);
