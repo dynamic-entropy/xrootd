@@ -3798,6 +3798,7 @@ int XrdSecProtocolgsi::ServerDoCert(XrdSutBuffer *br,  XrdSutBuffer **bm,
          return -1;
       }
       sessionKey = hs->Rcip;
+      hs->Rcip = 0; // now owned by sessionKey
       //
       // Instantiate the session cipher 
       if (!(sessionKey->Finalize(hs->HasPad,bck->buffer,bck->size,cip.c_str()))) {

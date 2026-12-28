@@ -539,6 +539,9 @@ public:
                  RtagOK = 0; Tty = 0; LastStep = 0; Options = 0; HashAlg = 0; Parms = 0;}
 
    ~gsiHSVars() { SafeDelete(Cref);
+                  // Still set on a client, and on a server when the handshake
+                  // stops before the session key takes it
+                  SafeDelete(Rcip);
                   if (Options & kOptsDelChn) {
                      // Do not delete the CA certificate in the cached reference
                      if (Chain) Chain->Cleanup(1);

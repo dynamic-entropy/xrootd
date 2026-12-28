@@ -1,0 +1,36 @@
+//------------------------------------------------------------------------------
+// Tests of the ownership of the GSI handshake variables, see gsiHSVars in
+// src/XrdSecgsi/XrdSecProtocolgsi.hh
+//------------------------------------------------------------------------------
+
+#include <gtest/gtest.h>
+
+#include "XrdCrypto/XrdCryptoCipher.hh"
+#include "XrdSecgsi/XrdSecProtocolgsi.hh"
+
+namespace {
+
+// A cipher which counts its deletions
+class CountingCipher : public XrdCryptoCipher
+{
+public:
+   explicit CountingCipher(int &n) : deleted(n) {}
+   ~CountingCipher() override { deleted++; }
+
+private:
+   int &deleted;
+};
+
+} // namespace
+
+// A client never uses the reference cipher, and a server may stop the
+// handshake before the session key takes it. Each such login leaked it.
+TEST(HSVarsTest, DeletesTheReferenceCipher)
+{
+   int deleted = 0;
+   {
+      gsiHSVars hs;
+      hs.Rcip = new CountingCipher(deleted);
+   }
+   EXPECT_EQ(deleted, 1);
+}
