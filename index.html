@@ -6,104 +6,121 @@
   <title>XRootD • Distributed data access for science</title>
   <meta name="description" content="Explore XRootD and XCache at research facilities, read the papers and install the tools for distributed data access.">
   <link rel="icon" href="xrootd-logo.png">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="network.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="coast.js"></script>
+  <script defer src="globe.js"></script>
   <script defer src="install.js"></script>
 </head>
 <body>
 <header>
   <nav class="wrap">
-    <a class="brand" href="./"><img src="xrootd-logo.png" alt="XRootD" width="157"></a>
+    <a class="brand" href="./"><img src="xrootd-logo.png" alt="XRootD" width="150" height="52"></a>
     <a href="#sites">Deployments</a>
     <a href="#papers">Papers</a>
     <a href="#install">Install</a>
     <a href="https://xrootd.org/docs.html">Documentation</a>
     <a class="github" href="https://github.com/dynamic-entropy/xrootd">
-<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.8 1.4 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6A4.7 4.7 0 0 1 5.7 8.6c-.1-.3-.5-1.6.1-3.3 0 0 1-.3 3.4 1.3a12 12 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.3 3 .1 3.3a4.7 4.7 0 0 1 1.3 3.3c0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5"/></svg>GitHub ↗</a>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.8 1.4 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6A4.7 4.7 0 0 1 5.7 8.6c-.1-.3-.5-1.6.1-3.3 0 0 1-.3 3.4 1.3a12 12 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.3 3 .1 3.3a4.7 4.7 0 0 1 1.3 3.3c0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5"/></svg>GitHub</a>
   </nav>
 </header>
 <main>
-  <div class="sky">
-    <section class="hero wrap">
-      <div>
-        <div class="label">XRootD &nbsp; / &nbsp; eXtended ROOT Daemon</div>
-        <h1>Global access to<br><em>scientific data.</em></h1>
-        <p>XRootD lets researchers read and move files across storage sites worldwide. XCache keeps frequently used data near the computers that process it.</p>
-        <div class="actions">
-          <a href="#install" class="primary">Get started <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-          <a href="https://xrootd.org/docs.html"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>Read the docs</a>
-        </div>
+
+  <section class="hero wrap">
+    <div>
+      <div class="label">eXtended ROOT Daemon</div>
+      <h1>Global access to<br>scientific data.</h1>
+      <p>XRootD gives researchers a single way to read and move files across storage sites. XCache keeps frequently used data close to where it’s processed.</p>
+      <div class="actions">
+        <a href="#install" class="primary">Get started <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="https://xrootd.org/docs.html"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>Read the docs</a>
       </div>
-      <figure>
-        <canvas width="1200" height="1040" aria-label="Rotating Earth with illustrative routes between research sites"></canvas>
-        <figcaption>Illustrative routes <button id="motion" hidden>Pause</button></figcaption>
-      </figure>
+    </div>
+    <figure>
+      <canvas id="earth" width="1040" height="1000" aria-label="Rotating Earth with illustrative routes between research sites"></canvas>
+      <figcaption><button id="motion" hidden>Pause</button></figcaption>
+    </figure>
+  </section>
+  <div class="band">
+    <section id="sites" class="wrap block">
+      <h2>XRootD in use</h2>
+      <div class="cards">
+        <article>
+          <div class="label"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>Geneva, Switzerland</div>
+          <h3>CERN EOS</h3>
+          <p>XRootD powers EOS, the distributed file system that stores data for Large Hadron Collider experiments and backs CERNBox.</p>
+          <a href="https://xrootd.org/">About XRootD ↗</a>
+        </article>
+        <article>
+          <div class="label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Worldwide</div>
+          <h3>CMS data federation</h3>
+          <p>Through the AAA federation, a CMS analysis job can open a file by name even when the file lives at another computing center.</p>
+          <a href="https://twiki.cern.ch/twiki/bin/view/CMSPublic/CMSXrootDArchitecture">How AAA works ↗</a>
+        </article>
+        <article>
+          <div class="label"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>California, USA</div>
+          <h3>SoCal Cache</h3>
+          <p>XCache nodes at Caltech, UC San Diego and ESnet served 94% of requested bytes from cache during a study from September 2022 to July 2023.</p>
+          <a href="https://sdm.lbl.gov/oapapers/chep23-esnet.pdf">Read the study ↗</a>
+        </article>
+      </div>
+      <p class="more">XRootD began with the <a href="https://xrootd.org/">BaBar experiment at SLAC</a>. Other deployments include <a href="https://osg-htc.org/docs/data/xrootd/overview/">Open Science Data Federation caches</a> and <a href="https://doi.org/10.1088/1742-6596/513/4/042023">INFN-CNAF in Bologna</a>.</p>
     </section>
   </div>
-  <section id="sites" class="wrap block">
-    <h2>Where XRootD is used</h2>
-    <div class="cards">
-      <article>
-        <div class="label"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>Geneva, Switzerland</div>
-        <h3>CERN EOS</h3>
-        <p>XRootD powers EOS, the distributed file system that stores data for Large Hadron Collider experiments and backs CERNBox.</p>
-        <a href="https://xrootd.org/">Explore the project ↗</a>
-      </article>
-      <article>
-        <div class="label"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Worldwide</div>
-        <h3>CMS data federation</h3>
-        <p>Through the AAA federation, a CMS analysis job can open a file by name even when the file lives at another computing center.</p>
-        <a href="https://twiki.cern.ch/twiki/bin/view/CMSPublic/CMSXrootDArchitecture">See how AAA works ↗</a>
-      </article>
-      <article>
-        <div class="label"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>California, USA</div>
-        <h3>SoCal Cache</h3>
-        <p>XCache nodes at Caltech, UC San Diego and ESnet served 94% of requested bytes from cache during a study from September 2022 to July 2023.</p>
-        <a href="https://sdm.lbl.gov/oapapers/chep23-esnet.pdf">Read the measurements ↗</a>
-      </article>
-    </div>
-    <p class="more">Other deployments include <a href="https://osg-htc.org/docs/data/xrootd/overview/">Open Science Data Federation caches</a> and <a href="https://doi.org/10.1088/1742-6596/513/4/042023">INFN-CNAF in Bologna</a>. XRootD began with the <a href="https://xrootd.org/">BaBar experiment at SLAC</a>.</p>
-  </section>
   <section id="papers" class="wrap block">
     <h2>Selected papers</h2>
-    <a href="https://sdm.lbl.gov/oapapers/chep23-esnet.pdf">
-      <span>2024</span><div><h3>Experiences in deploying in-network data caches</h3>
-      <p>Alex Sim et al. · EPJ Web of Conferences</p>How ESnet deployed caches inside its network and measured reuse by CMS jobs.</div>
-    </a>
-    <a href="https://doi.org/10.1051/epjconf/201921404047">
-      <span>2019</span><div><h3>A data caching model for Tier 2 WLCG computing centres using XCache</h3>
-      <p>Teng Li et al. · EPJ Web of Conferences</p>How a computing center tested XCache with ATLAS workloads to reduce remote reads.</div>
-    </a>
-    <a class="slides" href="https://indico.cern.ch/event/587955/contributions/2936865/attachments/1683205/2705930/chep2018_xcache.pdf">View the XCache conference slides (PDF)</a>
-    <a href="https://arxiv.org/abs/1508.01443">
-      <span>2015</span><div><h3>Any Data, Any Time, Anywhere: Global Data Access for Science</h3>
-      <p>Kenneth Bloom et al. · arXiv</p>How CMS combines file discovery, software distribution and job scheduling across sites.</div>
-    </a>
-    <a href="https://www.wseas.us/e-library/conferences/2005prague/papers/493-123.pdf">
-      <span>2005</span><div><h3>XROOTD/TXNetFile – A highly scalable architecture for data access in the ROOT environment</h3>
-      <p>Alvise Dorigo et al. · WSEAS · Prague</p>The original design decisions behind concurrent access to petabyte-scale repositories.</div>
-    </a>
+    <article>
+      <time>2024</time>
+      <div>
+        <h3><a href="https://sdm.lbl.gov/oapapers/chep23-esnet.pdf">Experiences in deploying in-network data caches</a></h3>
+        <p>How ESnet deployed caches inside its network and measured reuse by CMS jobs.</p>
+        <small>Alex Sim et al. · EPJ Web of Conferences</small>
+      </div>
+    </article>
+    <article>
+      <time>2019</time>
+      <div>
+        <h3><a href="https://doi.org/10.1051/epjconf/201921404047">A data caching model for Tier 2 WLCG computing centres using XCache</a></h3>
+        <p>How a computing center tested XCache with ATLAS workloads to reduce remote reads.</p>
+        <small>Teng Li et al. · EPJ Web of Conferences · <a class="slides" href="https://indico.cern.ch/event/587955/contributions/2936865/attachments/1683205/2705930/chep2018_xcache.pdf">Slides (PDF)</a></small>
+      </div>
+    </article>
+    <article>
+      <time>2015</time>
+      <div>
+        <h3><a href="https://arxiv.org/abs/1508.01443">Any Data, Any Time, Anywhere: Global Data Access for Science</a></h3>
+        <p>How CMS combines file discovery, software distribution and job scheduling across sites.</p>
+        <small>Kenneth Bloom et al. · arXiv</small>
+      </div>
+    </article>
+    <article>
+      <time>2005</time>
+      <div>
+        <h3><a href="https://www.wseas.us/e-library/conferences/2005prague/papers/493-123.pdf">XROOTD/TXNetFile – A highly scalable architecture for data access in the ROOT environment</a></h3>
+        <p>The original design decisions behind concurrent access to petabyte-scale repositories.</p>
+        <small>Alvise Dorigo et al. · WSEAS · Prague</small>
+      </div>
+    </article>
   </section>
-<section id="install" class="wrap block">
-<h2><svg viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10 0h8"/></svg>Quick install</h2>
-<div class="terminal">
-<div id="choices" role="group" aria-label="Package manager"></div>
-<div id="commands">
-<div data-name="Debian / Ubuntu"><code>sudo apt install xrootd-client xrootd-server python3-xrootd</code></div>
-<div data-name="RHEL / Fedora"><code>sudo dnf install xrootd-client xrootd-server python3-xrootd</code></div>
-<div data-name="macOS"><code>brew install xrootd</code></div>
-<div data-name="Conda"><code>conda install -c conda-forge xrootd</code></div>
-<div data-name="Python"><code>pip install xrootd</code></div>
-<button id="copy" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span aria-live="polite">Copy</span></button>
-</div></div>
-<p id="note">On RHEL and derivatives, enable EPEL first with <code>sudo dnf install epel-release</code>.</p>
-<a class="source" href="https://github.com/dynamic-entropy/xrootd/blob/master/docs/INSTALL.md">Build from source ↗</a>
-</section>
+  <section id="install" class="wrap block">
+    <h2><svg viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10 0h8"/></svg>Quick install</h2>
+    <div class="terminal">
+      <div id="choices" role="group" aria-label="Package manager"></div>
+      <div id="commands">
+        <div data-name="Debian / Ubuntu"><code>sudo apt install xrootd-client xrootd-server python3-xrootd</code></div>
+        <div data-name="RHEL / Fedora"><code>sudo dnf install xrootd-client xrootd-server python3-xrootd</code></div>
+        <div data-name="macOS"><code>brew install xrootd</code></div>
+        <div data-name="Conda"><code>conda install -c conda-forge xrootd</code></div>
+        <div data-name="Python"><code>pip install xrootd</code></div>
+        <button id="copy" hidden><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span aria-live="polite">Copy</span></button>
+      </div>
+    </div>
+    <p id="note">On RHEL and derivatives, enable EPEL first with <code>sudo dnf install epel-release</code>.</p>
+    <a class="source" href="https://github.com/dynamic-entropy/xrootd/blob/master/docs/INSTALL.md">Build from source ↗</a>
+    <a class="source" href="https://github.com/xrootd/xrootd/releases">Releases ↗</a>
+  </section>
 </main>
 <footer class="wrap">
-  <span>Project fork · <a href="https://github.com/dynamic-entropy/xrootd">dynamic-entropy/xrootd</a></span>
-  <a href="https://www.naturalearthdata.com/">Map data by Natural Earth</a>
-  <a href="https://github.com/xrootd/xrootd/releases">Releases ↗</a>
+  <span>Fork · <a href="https://github.com/dynamic-entropy/xrootd">dynamic-entropy/xrootd</a></span>
   <a href="https://xrootd.org/">Official project ↗</a>
 </footer>
 </body>
