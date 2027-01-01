@@ -542,6 +542,9 @@ public:
                   // Still set on a client, and on a server when the handshake
                   // stops before the session key takes it
                   SafeDelete(Rcip);
+                  // Still set when the handshake stops before the certificate is
+                  // added to a buffer, which then owns the bucket
+                  SafeDelete(Cbck);
                   if (Options & kOptsDelChn) {
                      // Do not delete the CA certificate in the cached reference
                      if (Chain) Chain->Cleanup(1);

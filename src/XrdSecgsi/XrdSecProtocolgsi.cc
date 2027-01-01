@@ -1646,6 +1646,7 @@ XrdSecCredentials *XrdSecProtocolgsi::getCredentials(XrdSecParameters *parm,
       //
       // Add the proxy certificate
       bmai->AddBucket(hs->Cbck);
+      hs->Cbck = 0; // now owned by bmai
       //
       // Add login name if any, needed while chosing where to export the proxies
       if (user.length() > 0) {
@@ -1911,6 +1912,7 @@ int XrdSecProtocolgsi::Authenticate(XrdSecCredentials *cred,
       //
       // Add the server certificate
       bpar->AddBucket(hs->Cbck);
+      hs->Cbck = 0; // now owned by bpar
 
       // We are done for the moment
       nextstep = kXGS_cert;
