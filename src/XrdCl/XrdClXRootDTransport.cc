@@ -1822,13 +1822,14 @@ namespace XrdCl
                                         Message           *&sign,
                                         XRootDChannelInfo *info )
   {
-    XrdSysRWLockHelper scope( pSecUnloadHandler->lock );
-    if( pSecUnloadHandler->unloaded ) return Status( stError, errInvalidOp );
-
     ClientRequest *thereq  = reinterpret_cast<ClientRequest*>( toSign->GetBuffer() );
     if( !info ) return Status( stError, errInternal );
     if( info->protection )
     {
+      // Only a signature needs the security plug-in
+      XrdSysRWLockHelper scope( pSecUnloadHandler->lock );
+      if( pSecUnloadHandler->unloaded ) return Status( stError, errInvalidOp );
+
       SecurityRequest *newreq  = 0;
       // check if we have to secure the request in the first place
       if( !( NEED2SECURE ( info->protection )( *thereq ) ) ) return Status();
@@ -2661,8 +2662,6 @@ namespace XrdCl
 
         if( !info->protection )
           CleanUpAuthentication( info );
-        else
-          pSecUnloadHandler->Register( info->authProtocolName );
 
         log->Debug( XRootDTransportMsg,
                     "[%s] Authenticated with %s.", hsData->streamName.c_str(),
@@ -2830,6 +2829,13 @@ namespace XrdCl
         info->authProtocol->Delete();
         continue;
       }
+
+      //------------------------------------------------------------------------
+      // From now on, a disconnect deletes the protocol object, also in the
+      // middle of the login. It must not do it after the exit handlers of the
+      // plug-in, thus register our exit handler, which then runs before them.
+      //------------------------------------------------------------------------
+      pSecUnloadHandler->Register( protocolName );
       return XRootDStatus( stOK, suContinue );
     }
   }
@@ -2862,9 +2868,14 @@ namespace XrdCl
     {
       info->protection->Delete();
       info->protection = 0;
-
-      CleanUpAuthentication( info );
     }
+
+    //--------------------------------------------------------------------------
+    // Without protection, these are set only when the connection ended in the
+    // middle of the login
+    //--------------------------------------------------------------------------
+    if( info->authProtocol || info->authParams || info->authEnv )
+      CleanUpAuthentication( info );
 
     info->protRespBuff.clear();
     info->protRespSize = 0;
